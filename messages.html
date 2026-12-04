@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B2A5B">
+<title>Messages - electrodigital</title>
+<style>
+:root{--navy:#0B2A5B;--blue:#0E4A8F;--cyan:#16B8E0;--cyan-light:#5ED8F5;--cyan-dark:#0A87AB;--bg:#f2f6fb;--paper:#eaf2f8;--line:#e1e8f0;--text:#12233f;--muted:#6b7a90;--green:#1a8a54;--red:#c0392b;--field:#f3f5f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+header{height:68px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,#0B2A5B,#0E4A8F);position:sticky;top:0;z-index:10;box-shadow:0 2px 12px #0b2a5b40}
+.logo{display:block;width:128px;height:auto;margin-left:-3px}
+.back{border:0;background:#ffffff1f;color:#fff;padding:0 16px;height:40px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.back svg{width:18px;height:18px}
+.layout{display:grid;grid-template-columns:370px minmax(0,1fr);max-width:1400px;margin:auto;height:calc(100vh - 68px);height:calc(100dvh - 68px)}
+.sidebar{border-right:1px solid var(--line);padding:18px;min-width:0;background:#fff;overflow-y:auto}
+h2{font-size:20px;margin:0 0 14px;color:var(--navy)}
+.searchbox{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;background:var(--field);border:1.5px solid #c9e7f1;border-radius:12px;margin-bottom:12px}
+.searchbox:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px #16b8e033}
+.searchbox svg{flex:none;width:20px;height:20px;color:var(--cyan-dark)}
+.search{flex:1;min-width:0;border:0;background:transparent;color:var(--text);outline:none;font-size:15px}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.filter{border:1.5px solid #c9e7f1;background:#fff;color:var(--muted);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:700}
+.filter.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.conv-list{display:flex;flex-direction:column;gap:9px}
+.conv{padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;color:var(--text);width:100%;box-shadow:0 2px 8px #0b2a5b0d}
+.conv.active{border-color:var(--cyan);background:#e8f8fd}
+.conv-top{display:flex;justify-content:space-between;gap:8px}
+.conv-name{font-weight:700;font-size:14.5px;overflow-wrap:anywhere;color:var(--navy)}
+.conv-date{font-size:11px;color:var(--muted);white-space:nowrap}
+.conv-preview{font-size:13px;color:#51627a;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
+.status{font-size:11px;color:var(--muted);text-transform:capitalize}
+.unread{background:var(--navy);color:#fff;border-radius:999px;min-width:20px;text-align:center;padding:3px 9px;font-size:11px;font-weight:700}
+.read-label{font-size:11px;color:var(--green);font-weight:600}
+.chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--paper)}
+.chat-head{padding:12px 18px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chat-title{font-weight:700;font-size:16px;color:var(--navy)}
+.chat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.chat-head .back{background:#fff;color:var(--navy);border:1.5px solid var(--navy);height:38px}
+.chat-body{flex:1;padding:18px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background-image:radial-gradient(#9db6cc40 .8px,transparent .8px);background-size:16px 16px}
+.bubble{max-width:min(75%,650px);padding:10px 13px 8px;border-radius:16px;line-height:1.5;font-size:14.5px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 2px #0b2a5b1a}
+.bubble.user{align-self:flex-start;background:#fff;border-bottom-left-radius:4px}
+.bubble.admin{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.bubble.system{align-self:center;background:#e8f8fd;color:#0f4c63;font-size:12.5px;box-shadow:none}
+.meta{font-size:10.5px;color:#8a98ab;margin-top:6px;white-space:normal}
+.bubble.admin .meta{color:#a9c4e6}
+.bubble img{max-width:100%;border-radius:10px;margin-top:7px;display:block}
+.composer{padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;background:#fff;border-top:1px solid var(--line);align-items:flex-end}
+.composer textarea{flex:1;resize:none;min-height:46px;max-height:130px;padding:12px 16px;border:1.5px solid #c9e7f1;border-radius:23px;color:var(--text);background:var(--field);outline:none}
+.composer textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #16b8e033}
+.send{flex:none;width:46px;height:46px;border:0;background:var(--navy);color:#fff;border-radius:50%;display:grid;place-items:center}
+.send svg{width:21px;height:21px;margin-left:2px}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.send-error{display:none;background:#fdeeee;color:#a32929;font-size:13px;padding:9px 14px;text-align:center}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:30px;line-height:1.7;font-size:14px}
+.loading{text-align:center;color:var(--muted);padding:20px;font-size:13px}
+.error{color:var(--red)}
+.back:focus-visible,.filter:focus-visible,.conv:focus-visible,.send:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+@media(max-width:760px){
+  .layout{display:block;height:auto}
+  .sidebar{border-right:0;padding:14px;min-height:calc(100dvh - 68px)}
+  .chat{display:none;height:calc(100dvh - 68px)}
+  body.chat-open .sidebar{display:none}
+  body.chat-open .chat{display:flex}
+  .chat-body{padding:14px}
+  .bubble{max-width:88%}
+  .chat-head{padding:11px 13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="10 10 580 140" role="img" aria-label="electrodigital">
+
+<g transform="translate(20,20) scale(1)">
+<rect width="120" height="120" rx="28" fill="#FFFFFF"/>
+<polygon points="70,16 30,70 55,70 47,106 90,48 64,48" fill="#0B2A5B"/>
+<rect x="88" y="16" width="9" height="9" rx="2" fill="#16B8E0"/>
+<rect x="100" y="16" width="9" height="9" rx="2" fill="#16B8E0" opacity=".6"/>
+<rect x="100" y="28" width="9" height="9" rx="2" fill="#16B8E0" opacity=".3"/>
+<rect x="11" y="95" width="9" height="9" rx="2" fill="#16B8E0" opacity=".3"/>
+<rect x="11" y="83" width="9" height="9" rx="2" fill="#16B8E0" opacity=".6"/>
+<rect x="23" y="95" width="9" height="9" rx="2" fill="#16B8E0"/>
+</g>
+<path d="M187.44 66.768H162.672Q162.928 70.096 164.816 71.856Q166.704 73.616 169.456 73.616Q173.552 73.616 175.152 70.16H186.8Q185.904 73.68 183.56799999999998 76.49600000000001Q181.232 79.312 177.712 80.912Q174.192 82.512 169.84 82.512Q164.592 82.512 160.496 80.27199999999999Q156.4 78.032 154.096 73.872Q151.792 69.712 151.792 64.144Q151.792 58.576 154.06400000000002 54.416Q156.336 50.256 160.43200000000002 48.016Q164.528 45.775999999999996 169.84 45.775999999999996Q175.024 45.775999999999996 179.05599999999998 47.952Q183.088 50.128 185.36 54.16Q187.632 58.192 187.632 63.568Q187.632 65.104 187.44 66.768ZM176.43200000000002 60.688Q176.43200000000002 57.872 174.512 56.208Q172.59199999999998 54.544 169.712 54.544Q166.96 54.544 165.072 56.144Q163.184 57.744 162.736 60.688ZM203.836 34.64V82.0H192.892V34.64ZM244.744 66.768H219.976Q220.232 70.096 222.12 71.856Q224.008 73.616 226.76 73.616Q230.856 73.616 232.45600000000002 70.16H244.104Q243.208 73.68 240.872 76.49600000000001Q238.536 79.312 235.01600000000002 80.912Q231.496 82.512 227.144 82.512Q221.89600000000002 82.512 217.8 80.27199999999999Q213.704 78.032 211.4 73.872Q209.096 69.712 209.096 64.144Q209.096 58.576 211.368 54.416Q213.64000000000001 50.256 217.736 48.016Q221.832 45.775999999999996 227.144 45.775999999999996Q232.328 45.775999999999996 236.36 47.952Q240.392 50.128 242.664 54.16Q244.936 58.192 244.936 63.568Q244.936 65.104 244.744 66.768ZM233.736 60.688Q233.736 57.872 231.816 56.208Q229.89600000000002 54.544 227.016 54.544Q224.264 54.544 222.376 56.144Q220.488 57.744 220.04 60.688ZM265.94 45.775999999999996Q272.66 45.775999999999996 277.172 49.296Q281.684 52.816 283.092 59.216H271.444Q269.972 55.120000000000005 265.748 55.120000000000005Q262.74 55.120000000000005 260.948 57.456Q259.156 59.792 259.156 64.144Q259.156 68.496 260.948 70.832Q262.74 73.168 265.748 73.168Q269.972 73.168 271.444 69.072H283.092Q281.684 75.344 277.14 78.928Q272.596 82.512 265.94 82.512Q260.692 82.512 256.62800000000004 80.27199999999999Q252.56400000000002 78.032 250.29200000000003 73.872Q248.02 69.712 248.02 64.144Q248.02 58.576 250.29200000000003 54.416Q252.56400000000002 50.256 256.62800000000004 48.016Q260.692 45.775999999999996 265.94 45.775999999999996ZM308.32 72.72V82.0H302.75199999999995Q296.79999999999995 82.0 293.472 79.088Q290.144 76.176 290.144 69.584V55.376H285.792V46.288H290.144V37.583999999999996H301.08799999999997V46.288H308.256V55.376H301.08799999999997V69.712Q301.08799999999997 71.312 301.856 72.01599999999999Q302.62399999999997 72.72 304.416 72.72ZM336.044 45.903999999999996V57.488H333.03599999999994Q328.93999999999994 57.488 326.89199999999994 59.248Q324.84399999999994 61.007999999999996 324.84399999999994 65.424V82.0H313.9V46.288H324.84399999999994V52.239999999999995Q326.76399999999995 49.296 329.64399999999995 47.599999999999994Q332.52399999999994 45.903999999999996 336.044 45.903999999999996ZM338.61599999999993 64.144Q338.61599999999993 58.64 341.04799999999994 54.448Q343.47999999999996 50.256 347.70399999999995 48.016Q351.92799999999994 45.775999999999996 357.17599999999993 45.775999999999996Q362.424 45.775999999999996 366.64799999999997 48.016Q370.87199999999996 50.256 373.304 54.448Q375.73599999999993 58.64 375.73599999999993 64.144Q375.73599999999993 69.648 373.27199999999993 73.84Q370.80799999999994 78.032 366.5519999999999 80.27199999999999Q362.29599999999994 82.512 357.04799999999994 82.512Q351.79999999999995 82.512 347.60799999999995 80.27199999999999Q343.41599999999994 78.032 341.01599999999996 73.872Q338.61599999999993 69.712 338.61599999999993 64.144ZM364.59999999999997 64.144Q364.59999999999997 59.855999999999995 362.45599999999996 57.552Q360.31199999999995 55.248000000000005 357.17599999999993 55.248000000000005Q353.97599999999994 55.248000000000005 351.8639999999999 57.52Q349.75199999999995 59.792 349.75199999999995 64.144Q349.75199999999995 68.432 351.832 70.73599999999999Q353.912 73.03999999999999 357.04799999999994 73.03999999999999Q360.18399999999997 73.03999999999999 362.39199999999994 70.73599999999999Q364.59999999999997 68.432 364.59999999999997 64.144Z" fill="#FFFFFF" transform="translate(0,20)"/>
+<path d="M396.548 46.352Q400.644 46.352 404.164 48.239999999999995Q407.68399999999997 50.128 409.53999999999996 53.2V34.64H415.428V82.0H409.53999999999996V75.408Q407.812 78.544 404.41999999999996 80.56Q401.02799999999996 82.576 396.484 82.576Q391.812 82.576 388.004 80.27199999999999Q384.19599999999997 77.968 382.02 73.80799999999999Q379.844 69.648 379.844 64.336Q379.844 58.96 382.02 54.896Q384.19599999999997 50.832 388.004 48.592Q391.812 46.352 396.548 46.352ZM397.63599999999997 51.408Q394.37199999999996 51.408 391.68399999999997 52.944Q388.996 54.480000000000004 387.39599999999996 57.424Q385.796 60.367999999999995 385.796 64.336Q385.796 68.368 387.39599999999996 71.344Q388.996 74.32 391.68399999999997 75.888Q394.37199999999996 77.456 397.63599999999997 77.456Q400.9 77.456 403.62 75.888Q406.34 74.32 407.93999999999994 71.344Q409.53999999999996 68.368 409.53999999999996 64.4Q409.53999999999996 60.432 407.93999999999994 57.488Q406.34 54.544 403.62 52.976Q400.9 51.408 397.63599999999997 51.408ZM423.824 37.263999999999996Q423.824 35.6 424.976 34.448Q426.128 33.296 427.792 33.296Q429.392 33.296 430.512 34.448Q431.632 35.6 431.632 37.263999999999996Q431.632 38.928 430.512 40.08Q429.392 41.232 427.792 41.232Q426.128 41.232 424.976 40.08Q423.824 38.928 423.824 37.263999999999996ZM430.608 46.928V82.0H424.784V46.928ZM467.548 53.328V46.928H473.43600000000004V82.768Q473.43600000000004 87.568 471.38800000000003 91.312Q469.34000000000003 95.056 465.53200000000004 97.168Q461.72400000000005 99.28 456.668 99.28Q449.75600000000003 99.28 445.148 96.01599999999999Q440.54 92.752 439.708 87.12H445.468Q446.428 90.32 449.43600000000004 92.27199999999999Q452.444 94.224 456.668 94.224Q461.468 94.224 464.50800000000004 91.21600000000001Q467.548 88.208 467.548 82.768V75.408Q465.82000000000005 78.48 462.428 80.52799999999999Q459.036 82.576 454.492 82.576Q449.82000000000005 82.576 446.01200000000006 80.27199999999999Q442.204 77.968 440.028 73.80799999999999Q437.85200000000003 69.648 437.85200000000003 64.336Q437.85200000000003 58.96 440.028 54.896Q442.204 50.832 446.01200000000006 48.592Q449.82000000000005 46.352 454.492 46.352Q459.036 46.352 462.46000000000004 48.336Q465.884 50.32 467.548 53.328ZM455.644 51.408Q452.38 51.408 449.692 52.944Q447.004 54.480000000000004 445.404 57.424Q443.80400000000003 60.367999999999995 443.80400000000003 64.336Q443.80400000000003 68.368 445.404 71.344Q447.004 74.32 449.692 75.888Q452.38 77.456 455.644 77.456Q458.908 77.456 461.62800000000004 75.888Q464.348 74.32 465.948 71.344Q467.548 68.368 467.548 64.4Q467.548 60.432 465.948 57.488Q464.348 54.544 461.62800000000004 52.976Q458.908 51.408 455.644 51.408ZM481.83200000000005 37.263999999999996Q481.83200000000005 35.6 482.98400000000004 34.448Q484.136 33.296 485.8 33.296Q487.40000000000003 33.296 488.52000000000004 34.448Q489.64000000000004 35.6 489.64000000000004 37.263999999999996Q489.64000000000004 38.928 488.52000000000004 40.08Q487.40000000000003 41.232 485.8 41.232Q484.136 41.232 482.98400000000004 40.08Q481.83200000000005 38.928 481.83200000000005 37.263999999999996ZM488.61600000000004 46.928V82.0H482.79200000000003V46.928ZM505.14000000000004 51.727999999999994V72.4Q505.14000000000004 74.96 506.22800000000007 76.01599999999999Q507.3160000000001 77.072 510.0040000000001 77.072H514.292V82.0H509.04400000000004Q504.18000000000006 82.0 501.74800000000005 79.75999999999999Q499.3160000000001 77.52 499.3160000000001 72.4V51.727999999999994H494.77200000000005V46.928H499.3160000000001V38.096H505.14000000000004V46.928H514.292V51.727999999999994ZM535.2960000000002 46.352Q539.9040000000001 46.352 543.296 48.336Q546.6880000000001 50.32 548.3520000000001 53.328V46.928H554.2400000000001V82.0H548.3520000000001V75.472Q546.6240000000001 78.544 543.2 80.56Q539.7760000000001 82.576 535.2320000000001 82.576Q530.5600000000001 82.576 526.7840000000001 80.27199999999999Q523.0080000000002 77.968 520.8320000000001 73.80799999999999Q518.6560000000001 69.648 518.6560000000001 64.336Q518.6560000000001 58.96 520.8320000000001 54.896Q523.0080000000002 50.832 526.8160000000001 48.592Q530.6240000000001 46.352 535.2960000000002 46.352ZM536.4480000000001 51.408Q533.1840000000001 51.408 530.4960000000001 52.944Q527.8080000000001 54.480000000000004 526.2080000000001 57.424Q524.6080000000001 60.367999999999995 524.6080000000001 64.336Q524.6080000000001 68.368 526.2080000000001 71.344Q527.8080000000001 74.32 530.4960000000001 75.888Q533.1840000000001 77.456 536.4480000000001 77.456Q539.7120000000001 77.456 542.4320000000001 75.888Q545.1520000000002 74.32 546.7520000000002 71.344Q548.3520000000001 68.368 548.3520000000001 64.4Q548.3520000000001 60.432 546.7520000000002 57.488Q545.1520000000002 54.544 542.4320000000001 52.976Q539.7120000000001 51.408 536.4480000000001 51.408ZM569.4200000000001 34.64V82.0H563.5960000000001V34.64Z" fill="#5ED8F5" transform="translate(0,20)"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmZWUzZjEyNy1kYzlhLTRkMmYtODAyYi1iNzE1M2JhZDc4NGEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJxRA4l1rw6H+kB4EnA5cRkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkZTc4ZDBkYi03MmEwLTRiYzgtODdkMC1iMjZmZTA1YjA5ZjJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNolzGppNczAmaAQBDHs6PijwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggvp/zzVN1902xg+LUQ1CveVtZdgBVYn1r2W+6i+cmzhCkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLltQTEGJSeAgSOZGnWaZ+cAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOL/ruVCVu2cMrH8qLOcToDWQRyqTT5JiPz5ghyhOH0wZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSaVZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmZlZTNmMTI3LWRjOWEtNGQyZi04MDJiLWI3MTUzYmFkNzg0YS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjllZjZiZGRiLTI2NDQtNGMzMS1hNTU5LWI4MDY1MmZhNWVjZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC+n/PNU3X3TbGD4tRDUK95W1l2AFVifWvZb7qL5ybOEKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg1oUvYOUtUkZfAIJdwRIjUwVtQEtPpO9e7/z7AboqxuOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggArhTPo2fdhhFzE3Rj6+AUrmfPOLFU2yir6CLVEmXVsp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQL5TOwM+wSLr5ID9ud+5c3Mpm35xXDcE6TISgElKuhdtMLqjqg9LdviMIKr4lmHwKifyr3XXbhWaAQfu1ifRgqg=</c2pa:manifest></metadata></svg>
+  <a class="back" href="/panel.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Retour</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h2>Messagerie</h2>
+    <label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg><input class="search" id="search" placeholder="Rechercher un client..." autocomplete="off" aria-label="Rechercher un client"></label>
+    <div class="filters">
+      <button class="filter active" data-filter="all">Tous</button>
+      <button class="filter" data-filter="unread">Non lus</button>
+      <button class="filter" data-filter="read">Lus</button>
+    </div>
+    <div id="conversationList" class="conv-list">
+      <div class="loading">Chargement des conversations...</div>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <div class="chat-head">
+      <div>
+        <div class="chat-title" id="chatTitle">Sélectionnez une conversation</div>
+        <div class="chat-sub" id="chatSubtitle">Tous les services</div>
+      </div>
+      <button class="back" id="mobileBack" type="button" style="display:none">Conversations</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="empty">Sélectionnez un client pour afficher ses messages.</div>
+    </div>
+    <div class="send-error" id="sendError" role="alert"></div>
+    <form class="composer" id="composer">
+      <textarea id="messageInput" placeholder="Écrire une réponse..." rows="1" disabled aria-label="Votre réponse"></textarea>
+      <button class="send" id="sendButton" type="submit" disabled aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.400 20.400l17.500-7.500a1 1 0 0 0 0-1.800L3.400 3.600a.7.7 0 0 0-1 .8L4 10.500l9 1.500-9 1.500-1.600 6.100a.7.7 0 0 0 1 .8z"/></svg></button>
+    </form>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL = "https://kbfnuyojfmhohdbhmmyx.supabase.co";
+const SUPPORT_URL = SUPABASE_URL + "/functions/v1/electrodigital-support";
+const SESSION_URL = SUPABASE_URL + "/functions/v1/admin-session";
+const SESSION_KEY = "electrodigital_admin_session";
+const LOGIN_PAGE = "/admin.html";
+
+let token = sessionStorage.getItem(SESSION_KEY);
+let admin = null;
+let conversations = [];
+let currentConversation = null;
+let currentMessages = [];
+let activeFilter = "all";
+let loading = false;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  })[c]);
+}
+function formatDate(value){
+  if(!value) return "";
+  const d = new Date(value);
+  if(Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+function phoneOf(c){
+  const u = c.users || {};
+  return u.phone_e164 || u.phone_number || u.country_code || c.user_id || "Client";
+}
+function lastMessage(c){
+  const list = c.support_messages || [];
+  return list.length ? list[list.length-1] : null;
+}
+function unreadCount(c){
+  const list = c.support_messages || [];
+  return list.filter(m => {
+    if(m.sender_type !== "user") return false;
+    const reads = m.support_message_reads || [];
+    return !reads.some(r =>
+      r.reader_type === "admin" &&
+      String(r.reader_admin_id) === String(admin?.id)
+    );
+  }).length;
+}
+function isRead(c){ return unreadCount(c) === 0; }
+
+function sendError(message){
+  const box = $("sendError");
+  box.textContent = message || "";
+  box.style.display = message ? "block" : "none";
+}
+
+async function request(url, body, useToken=true){
+  const headers = {"Content-Type":"application/json"};
+  if(useToken) headers.Authorization = "Bearer " + token;
+  const response = await fetch(url,{
+    method:"POST",headers,body:JSON.stringify(body)
+  });
+  let data;
+  try{ data = await response.json(); }
+  catch{ throw new Error("Réponse serveur invalide."); }
+  if(!response.ok || data.success === false){
+    throw new Error(data.error || "Une erreur est survenue.");
+  }
+  return data;
+}
+async function support(action, extra={}){
+  return request(SUPPORT_URL,{action,...extra});
+}
+async function validateSession(){
+  if(!token){location.href=LOGIN_PAGE;return false;}
+  try{
+    const data = await request(SESSION_URL,{action:"validate"});
+    if(!data.valid || !data.admin) throw new Error("Session invalide.");
+    admin = data.admin;
+    return true;
+  }catch(e){
+    sessionStorage.removeItem(SESSION_KEY);
+    location.href=LOGIN_PAGE;
+    return false;
+  }
+}
+async function loadConversations(){
+  if(loading) return;
+  loading = true;
+  if(!conversations.length) $("conversationList").innerHTML = '<div class="loading">Actualisation...</div>';
+  try{
+    const result = await support("admin_list");
+    conversations = result.data || [];
+    conversations.sort((a,b)=>
+      new Date(b.last_message_at || b.created_at) -
+      new Date(a.last_message_at || a.created_at)
+    );
+    renderConversations();
+  }catch(e){
+    $("conversationList").innerHTML =
+      '<div class="loading error">'+escapeHTML(e.message)+'</div>';
+  }finally{loading=false;}
+}
+function renderConversations(){
+  const term = $("search").value.trim().toLowerCase();
+  let list = conversations.filter(c=>{
+    const name = phoneOf(c).toLowerCase();
+    const unread = unreadCount(c)>0;
+    const match = !term || name.includes(term) ||
+      String(c.user_id).toLowerCase().includes(term);
+    const filter = activeFilter==="all" ||
+      (activeFilter==="unread" && unread) ||
+      (activeFilter==="read" && !unread);
+    return match && filter;
+  });
+  if(!list.length){
+    $("conversationList").innerHTML =
+      '<div class="empty">Aucune conversation trouvée.</div>';
+    return;
+  }
+  $("conversationList").innerHTML = list.map(c=>{
+    const last = lastMessage(c);
+    const unread = unreadCount(c);
+    const active = currentConversation?.id === c.id ? "active" : "";
+    const preview = last?.message_text || (last?.sender_type==="user" ? "Image reçue" : "Conversation");
+    return `
+      <button class="conv ${active}" data-id="${escapeHTML(c.id)}">
+        <div class="conv-top">
+          <span class="conv-name">${escapeHTML(phoneOf(c))}</span>
+          <span class="conv-date">${escapeHTML(formatDate(c.last_message_at || c.created_at))}</span>
+        </div>
+        <div class="conv-preview">${escapeHTML(preview)}</div>
+        <div class="conv-bottom">
+          <span class="status">${escapeHTML(c.status || "ouverte")}</span>
+          ${unread ? `<span class="unread">${unread} non lu(s)</span>` : '<span class="read-label">Lu</span>'}
+        </div>
+      </button>`;
+  }).join("");
+  document.querySelectorAll(".conv").forEach(btn=>{
+    btn.addEventListener("click",()=>openConversation(btn.dataset.id));
+  });
+}
+async function openConversation(id){
+  const conv = conversations.find(c=>String(c.id)===String(id));
+  if(!conv) return;
+  currentConversation = conv;
+  sendError("");
+  document.body.classList.add("chat-open");
+  $("mobileBack").style.display = window.innerWidth<=760 ? "inline-flex" : "none";
+  $("chatTitle").textContent = phoneOf(conv);
+  $("chatSubtitle").textContent = "Conversation client · Tous les services";
+  $("messageInput").disabled = false;
+  $("sendButton").disabled = false;
+  $("chatBody").innerHTML = '<div class="loading">Chargement des messages...</div>';
+  renderConversations();
+  try{
+    await support("admin_mark_read",{conversation_id:id});
+    const result = await support("admin_messages",{conversation_id:id});
+    currentMessages = result.data?.messages || [];
+    renderMessages();
+    await loadConversations();
+  }catch(e){
+    $("chatBody").innerHTML =
+      '<div class="empty error">'+escapeHTML(e.message)+'</div>';
+  }
+}
+function renderMessages(){
+  if(!currentMessages.length){
+    $("chatBody").innerHTML = '<div class="empty">Aucun message dans cette conversation.</div>';
+    return;
+  }
+  $("chatBody").innerHTML = currentMessages.map(m=>{
+    const type = m.sender_type==="admin" ? "admin" :
+      m.sender_type==="system" ? "system" : "user";
+    const label = type==="admin" ? "Administrateur" :
+      type==="system" ? "Système" : "Client";
+    const attachment = m.attachment_url && /^https:\/\//i.test(m.attachment_url)
+      ? `<a href="${escapeHTML(m.attachment_url)}" target="_blank" rel="noopener"><img src="${escapeHTML(m.attachment_url)}" alt="Image jointe"></a>` : "";
+    const text = m.message_text ? escapeHTML(m.message_text) : "";
+    const reads = m.support_message_reads || [];
+    const readByMe = reads.some(r=>r.reader_type==="admin" &&
+      String(r.reader_admin_id)===String(admin?.id));
+    return `<div class="bubble ${type}">${text}${attachment}<div class="meta">${label} · ${escapeHTML(formatDate(m.created_at))}${type==="user" ? (readByMe ? " · Lu par vous" : " · Non lu") : ""}</div></div>`;
+  }).join("");
+  $("chatBody").scrollTop = $("chatBody").scrollHeight;
+}
+$("composer").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!currentConversation) return;
+  const message = $("messageInput").value.trim();
+  if(!message) return;
+  const button = $("sendButton");
+  button.disabled = true;
+  sendError("");
+  try{
+    await support("admin_send",{
+      conversation_id:currentConversation.id,
+      message
+    });
+    $("messageInput").value = "";
+    const result = await support("admin_messages",{
+      conversation_id:currentConversation.id
+    });
+    currentMessages = result.data?.messages || [];
+    renderMessages();
+    await loadConversations();
+  }catch(err){
+    sendError(err.message || "Envoi impossible. Veuillez réessayer.");
+  }finally{
+    button.disabled = false;
+    $("messageInput").focus();
+  }
+});
+$("search").addEventListener("input",renderConversations);
+document.querySelectorAll(".filter").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    activeFilter = btn.dataset.filter;
+    document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    renderConversations();
+  });
+});
+$("mobileBack").addEventListener("click",()=>{
+  document.body.classList.remove("chat-open");
+});
+async function init(){
+  const ok = await validateSession();
+  if(!ok) return;
+  await loadConversations();
+  setInterval(async()=>{
+    if(document.hidden) return;
+    await loadConversations();
+    if(currentConversation){
+      try{
+        const result = await support("admin_messages",{
+          conversation_id:currentConversation.id
+        });
+        currentMessages = result.data?.messages || [];
+        renderMessages();
+      }catch(e){}
+    }
+  },12000);
+}
+init();
+</script>
+</body>
+</html>
