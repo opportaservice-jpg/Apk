@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="Espace sécurisé des administrateurs ELECTRODIGITAL">
+
+<!-- Configuration PWA -->
+<link rel="manifest" href="/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ELECTRODIGITAL">
+
+<title>Connexion administrateur - ELECTRODIGITAL</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;display:flex;align-items:center;
+ justify-content:center;padding:20px;
+ background:linear-gradient(145deg,#06101f,#0b2340);
+ font-family:Arial,sans-serif;color:#fff
+}
+.container{
+ width:100%;max-width:410px;background:#10233b;
+ border:1px solid #1d4265;border-radius:18px;
+ padding:28px 23px;box-shadow:0 18px 55px #0007
+}
+.logo{
+ width:65px;height:65px;margin:0 auto 18px;
+ border-radius:18px;background:#0b3455;
+ display:flex;align-items:center;justify-content:center;
+ color:#38c5e9;font-size:27px;font-weight:bold
+}
+h1{text-align:center;font-size:23px;margin:0 0 8px}
+.subtitle{text-align:center;color:#9eb4ca;font-size:13px;margin-bottom:27px}
+label{display:block;font-size:13px;color:#d5e3ef;margin:16px 0 8px}
+input,select{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #31516f;background:#091a2d;
+ color:white;font-size:15px;outline:none
+}
+input:focus,select:focus{border-color:#26bce5}
+.phone{display:flex;gap:9px}
+.phone select{width:125px;flex-shrink:0}
+.phone input{min-width:0}
+button{
+ width:100%;padding:15px;margin-top:24px;border:0;
+ border-radius:10px;background:#13a9d3;color:#001522;
+ font-size:15px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.6;cursor:not-allowed}
+#error{
+ display:none;margin-top:16px;padding:12px;
+ border-radius:9px;background:#49232b;color:#ffb8c0;
+ font-size:13px;line-height:1.5
+}
+.footer{text-align:center;color:#7892aa;font-size:11px;margin-top:23px}
+</style>
+</head>
+
+<body>
+<div class="container">
+ <div class="logo">ED</div>
+ <h1>ELECTRODIGITAL</h1>
+ <div class="subtitle">Espace sécurisé des administrateurs</div>
+
+ <form id="loginForm">
+  <label>Pays</label>
+  <div class="phone">
+   <select id="country" required>
+    <option value="BF">Burkina Faso</option>
+    <option value="CI">Côte d'Ivoire</option>
+    <option value="BJ">Bénin</option>
+    <option value="TG">Togo</option>
+   </select>
+   <input id="phone" type="tel" inputmode="numeric"
+    placeholder="Numéro de téléphone" required>
+  </div>
+
+  <label>Mot de passe</label>
+  <input id="password" type="password"
+   placeholder="Votre mot de passe" required>
+
+  <div id="error"></div>
+  <button id="submitBtn" type="submit">Se connecter</button>
+ </form>
+
+ <div class="footer">Accès réservé au personnel autorisé</div>
+</div>
+
+<script>
+const SUPABASE_URL =
+ "https://kbfnuyojfmhohdbhmmyx.supabase.co";
+
+const AUTH_URL =
+ SUPABASE_URL + "/functions/v1/electrodigital-auth";
+
+const ADMIN_SESSION_URL =
+ SUPABASE_URL + "/functions/v1/admin-session";
+
+const SESSION_KEY = "electrodigital_admin_session";
+
+const form = document.getElementById("loginForm");
+const button = document.getElementById("submitBtn");
+const errorBox = document.getElementById("error");
+
+function showError(message){
+ errorBox.textContent = message;
+ errorBox.style.display = "block";
+}
+
+form.addEventListener("submit",async function(e){
+ e.preventDefault();
+
+ errorBox.style.display="none";
+ button.disabled=true;
+ button.textContent="Vérification...";
+
+ const country =
+  document.getElementById("country").value;
+
+ const phone =
+  document.getElementById("phone").value.trim();
+
+ const password =
+  document.getElementById("password").value;
+
+ try{
+  // Connexion avec le compte utilisateur habituel
+  const response = await fetch(AUTH_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    action:"login",
+    country_code:country,
+    phone_number:phone,
+    password:password
+   })
+  });
+
+  const result = await response.json();
+
+  if(!response.ok || !result.success || !result.token){
+   throw new Error(result.error || "Identifiants incorrects.");
+  }
+
+  const token = result.token;
+
+  // Vérification des droits administrateur
+  const check = await fetch(ADMIN_SESSION_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+token
+   },
+   body:JSON.stringify({action:"validate"})
+  });
+
+  const adminResult = await check.json();
+
+  if(!check.ok || !adminResult.valid || !adminResult.admin){
+   throw new Error(
+    adminResult.error ||
+    "Ce compte ne possède pas les droits administrateur."
+   );
+  }
+
+  // Enregistrer la session uniquement après validation admin
+  sessionStorage.setItem(SESSION_KEY,token);
+
+  // Ouvrir le tableau de bord
+  window.location.href="/panel";
+
+ }catch(err){
+  showError(err.message || "Une erreur est survenue.");
+  button.disabled=false;
+  button.textContent="Se connecter";
+ }
+});
+</script>
+
+<!-- Enregistrement du Service Worker PWA -->
+<script>
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", async () => {
+  try {
+   const registration = await navigator.serviceWorker.register(
+    "/service-worker.js",
+    {scope:"/"}
+   );
+
+   console.log("ELECTRODIGITAL PWA enregistrée.");
+
+  } catch(error) {
+   console.error("Erreur PWA :",error);
+  }
+ });
+}
+</script>
+
+</body>
+  </html>
+  
