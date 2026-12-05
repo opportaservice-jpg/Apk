@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101010">
+  <title>Paramètres - ELECTRODIGITAL</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b0b0c;--panel:#151516;--panel2:#1c1c1e;--gold:#d8ad55;--text:#f5f5f5;--muted:#a6a6a6;--line:#303034;--danger:#ff7777}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+    .wrap{max-width:680px;margin:auto;padding:20px 16px 40px}
+    header{display:flex;align-items:center;gap:13px;margin:4px 0 24px}
+    .back{width:42px;height:42px;border:1px solid var(--line);border-radius:13px;display:grid;place-items:center;color:var(--text);text-decoration:none;font-size:22px}
+    h1{font-size:21px;margin:0 0 4px}
+    .sub{font-size:13px;color:var(--muted)}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:19px;margin-bottom:15px}
+    .card h2{font-size:16px;margin:0 0 7px}
+    .hint{font-size:12px;color:var(--muted);line-height:1.5;margin:0 0 18px}
+    .field{margin:0 0 17px}
+    .field:last-child{margin-bottom:0}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+    .input-wrap{display:flex;align-items:center;background:var(--panel2);border:1px solid #3a3a3e;border-radius:11px;overflow:hidden}
+    input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:white;padding:14px;font-size:16px}
+    .unit{padding:0 14px;color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:18px}
+    button{border:0;border-radius:11px;padding:14px 18px;font-size:14px;font-weight:700;cursor:pointer}
+    .save{background:var(--gold);color:#17130b;flex:1}
+    .reload{background:#29292c;color:#eee;border:1px solid var(--line)}
+    button:disabled{opacity:.55;cursor:wait}
+    #status{display:none;padding:13px 14px;border-radius:10px;margin:0 0 15px;font-size:13px;line-height:1.45}
+    #status.ok{display:block;background:#173322;color:#b8f0c9;border:1px solid #28583a}
+    #status.err{display:block;background:#3a1d1d;color:#ffc1c1;border:1px solid #713434}
+    .foot{color:var(--muted);font-size:11px;text-align:center;margin-top:18px}
+    @media(min-width:560px){.wrap{padding-top:30px}.card{padding:23px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="back" href="/panel.html" aria-label="Retour au panel">‹</a>
+      <div>
+        <h1>Paramètres de la plateforme</h1>
+        <div class="sub">ELECTRODIGITAL · Montants en XOF</div>
+      </div>
+    </header>
+
+    <div id="status" role="status"></div>
+
+    <section class="card">
+      <h2>Paramètres financiers</h2>
+      <p class="hint">Modifie les trois valeurs utilisées par la plateforme. Les changements sont enregistrés dans le schéma electrodigital.</p>
+
+      <div class="field">
+        <label for="deposit">Dépôt minimum</label>
+        <div class="input-wrap">
+          <input id="deposit" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 3000">
+          <span class="unit">XOF</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="withdrawal">Retrait minimum</label>
+        <div class="input-wrap">
+          <input id="withdrawal" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 1200">
+          <span class="unit">XOF</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fee">Frais de retrait</label>
+        <div class="input-wrap">
+          <input id="fee" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="Ex. 18">
+          <span class="unit">%</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="save" id="saveBtn" type="button">Enregistrer les modifications</button>
+        <button class="reload" id="reloadBtn" type="button">Actualiser</button>
+      </div>
+    </section>
+
+    <div class="foot">Accès réservé aux administrateurs connectés.</div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+  const SUPABASE_URL = "https://kbfnuyojfmhohdbhmmyx.supabase.co";
+  const FUNCTION_URL = SUPABASE_URL + "/functions/v1/admin-settings";
+  const SESSION_KEY = "electrodigital_admin_session";
+
+  const depositInput = document.getElementById("deposit");
+  const withdrawalInput = document.getElementById("withdrawal");
+  const feeInput = document.getElementById("fee");
+  const saveBtn = document.getElementById("saveBtn");
+  const reloadBtn = document.getElementById("reloadBtn");
+  const statusBox = document.getElementById("status");
+
+  function showStatus(message, type) {
+    statusBox.textContent = message;
+    statusBox.className = type;
+  }
+
+  function getSession() {
+    const token = sessionStorage.getItem(SESSION_KEY);
+    if (!token) {
+      showStatus("Session administrateur introuvable. Connecte-toi à nouveau.", "err");
+      setTimeout(() => location.href = "/admin.html", 1200);
+      throw new Error("SESSION_INVALID");
+    }
+    return token;
+  }
+
+  async function request(action, values = {}) {
+    const token = getSession();
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({ action, ...values })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true) {
+      if (response.status === 401 || result.code === "SESSION_INVALID") {
+        sessionStorage.removeItem(SESSION_KEY);
+        location.href = "/admin.html";
+      }
+      throw new Error(result.error || "Une erreur est survenue.");
+    }
+    return result.data;
+  }
+
+  async function loadSettings() {
+    reloadBtn.disabled = true;
+    saveBtn.disabled = true;
+    showStatus("Chargement des paramètres…", "ok");
+    try {
+      const data = await request("get");
+      depositInput.value = data.deposit_minimum ?? "";
+      withdrawalInput.value = data.withdrawal_minimum ?? "";
+      feeInput.value = data.withdrawal_fee_percent ?? "";
+      showStatus("Paramètres chargés. Tu peux les modifier.", "ok");
+    } catch (error) {
+      showStatus(error.message || "Impossible de charger les paramètres.", "err");
+    } finally {
+      reloadBtn.disabled = false;
+      saveBtn.disabled = false;
+    }
+  }
+
+  async function saveSettings() {
+    const deposit = Number(depositInput.value);
+    const withdrawal = Number(withdrawalInput.value);
+    const fee = Number(feeInput.value);
+
+    if (!Number.isSafeInteger(deposit) || deposit < 1) {
+      showStatus("Le dépôt minimum doit être un montant entier supérieur à 0.", "err");
+      depositInput.focus();
+      return;
+    }
+    if (!Number.isSafeInteger(withdrawal) || withdrawal < 1) {
+      showStatus("Le retrait minimum doit être un montant entier supérieur à 0.", "err");
+      withdrawalInput.focus();
+      return;
+    }
+    if (!Number.isFinite(fee) || fee < 0 || fee > 100) {
+      showStatus("Les frais de retrait doivent être compris entre 0 et 100 %.", "err");
+      feeInput.focus();
+      return;
+    }
+
+    saveBtn.disabled = true;
+    reloadBtn.disabled = true;
+    saveBtn.textContent = "Enregistrement…";
+    try {
+      const data = await request("update", {
+        deposit_minimum: deposit,
+        withdrawal_minimum: withdrawal,
+        withdrawal_fee_percent: fee
+      });
+      depositInput.value = data.deposit_minimum;
+      withdrawalInput.value = data.withdrawal_minimum;
+      feeInput.value = data.withdrawal_fee_percent;
+      showStatus("Modifications enregistrées avec succès.", "ok");
+    } catch (error) {
+      showStatus(error.message || "Échec de l'enregistrement.", "err");
+    } finally {
+      saveBtn.disabled = false;
+      reloadBtn.disabled = false;
+      saveBtn.textContent = "Enregistrer les modifications";
+    }
+  }
+
+  saveBtn.addEventListener("click", saveSettings);
+  reloadBtn.addEventListener("click", loadSettings);
+  loadSettings();
+})();
+</script>
+</body>
+</html>
